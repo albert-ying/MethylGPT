@@ -57,10 +57,17 @@ def panel_a(pg):
 def cloud_panel(pg, box, colours, order):
     ax = pg.axes(*box)
     outlined_cloud(ax, T.umap1.values, T.umap2.values, colours, s=1.6, order=order)
-    ax.set_xlim(-5, 15)
-    ax.set_ylim(-3, 17)
-    ax.set_xticks(range(-5, 16, 5))
-    ax.set_yticks(range(0, 16, 5))
+    # windows on multiples of 5 that hold the whole cloud, widened to equal spans so that the panels keep
+    # the square aspect of the submitted ones whatever the UMAP run places the cloud; ticks span the window
+    lims = []
+    for v in (T.umap1.values, T.umap2.values):
+        lims.append([int(np.floor(np.nanmin(v) / 5) * 5), int(np.ceil(np.nanmax(v) / 5) * 5)])
+    span = max(hi - lo for lo, hi in lims)
+    for lim in lims:
+        lim[1] += span - (lim[1] - lim[0])
+    for setlim, setticks, (lo, hi) in ((ax.set_xlim, ax.set_xticks, lims[0]), (ax.set_ylim, ax.set_yticks, lims[1])):
+        setlim(lo, hi)
+        setticks(range(lo, hi + 1, 5))
     ax.set_xlabel("UMAP component 1", labelpad=2)
     ax.set_ylabel("UMAP component 2", labelpad=2)
     style(ax)

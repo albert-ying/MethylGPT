@@ -139,6 +139,11 @@ def main():
             lbl.set_rotation(40); lbl.set_ha("right"); lbl.set_rotation_mode("anchor")
     for k in ("b1", "b2"):
         ax[k].set_yticks([0, 0.5, 1]); ax[k].set_yticklabels(["0", "0.5", "1"]); set_domain(ax[k], ylim=(-0.05, 1))
+    # d: whole-number ticks 0-4 as in the installed figure. With the re-derived values (largest upper bound 3.55, was
+    # 3.85) the automatic locator switched to 0.5 steps and left the axis 1.1 ticks past the data (preflight warning);
+    # the room above the data holds the bin-group label; the axis starts below 0 so the zero line stays clear of the
+    # category axis (the installed figure ran to a -1 tick for a lowest bound of -0.12, now -0.05) (30 Nov 2026)
+    ax["d"].set_yticks([0, 1, 2, 3, 4]); set_domain(ax["d"], ylim=(-0.45, 4.08))
     ax["d"].text(3.7 + (len(bins) - 1) / 2, ax["d"].get_ylim()[1], "by distance to nearest neighbour", ha="center", va="top",
                  fontsize=6, color=INK)
     ref_line(ax["d"], y=0); ref_line(ax["e"], y=0)

@@ -22,8 +22,11 @@ HERE = Path(__file__).resolve().parent
 A = HERE.parent / "artifacts"
 retro_style()
 # (method, label, colour, marker, filled, line style, label position and alignment)
-RRBS = [("MethylGPT recalibrated", "MethylGPT, recalibrated", RUST["400"], "o", True, "-", (88, 5.72, "right", "bottom")),
-        ("array elastic net with factor-model imputation, recalibrated", "Corpus elastic net, imputed, recalibrated", BLUE["600"], "D", False, "-", (24, 6.95, "left", "bottom")),
+# 29 Nov 2026: the re-derived MethylGPT line ends at 5.93 years (was 6.17), so its label moves down by the same 0.25 years
+# (5.72 -> 5.47) to keep its old distance below the line; the panel d floor drops with it (5.5 -> 5.25, line 144)
+RRBS = [("MethylGPT recalibrated", "MethylGPT, recalibrated", RUST["400"], "o", True, "-", (88, 5.47, "right", "bottom")),
+        # 30 Nov 2026: label starts at 17 (was 24) so that it ends before the elastic-net square at 88 labelled samples
+        ("array elastic net with factor-model imputation, recalibrated", "Corpus elastic net, imputed, recalibrated", BLUE["600"], "D", False, "-", (17, 6.95, "left", "bottom")),
         ("elastic net, screened genome-wide CpGs", "Elastic net, screened CpGs", BLUE["400"], "s", False, "-", (14, 7.42, "left", "bottom")),
         ("ridge, genome-wide CpGs", "Ridge, 1.2 million CpGs", BLUE["300"], "^", False, "-", (88, 8.93, "right", "bottom")),
         ("mean age", "Mean age", GRAY["400"], None, False, (0, (3, 1.5)), (88, 9.9, "right", "bottom"))]
@@ -83,10 +86,13 @@ def main():
     fr = fr[fr.n_labels >= 1000]
 
     def frozen_panel(ax, conds, title):
-        for col, ls, filled in conds:
-            for arm, c, mk in (("pretrained", PRE, "o"), ("none", RND, "D")):
+        # 30 Nov 2026: the four series are offset sideways at each number of labels (factors 0.90, 0.96, 1.04, 1.12 on the
+        # log axis) so that symbols and range bars of the re-derived values no longer cover one another
+        for ci, (col, ls, filled) in enumerate(conds):
+            for ai, (arm, c, mk) in enumerate((("pretrained", PRE, "o"), ("none", RND, "D"))):
                 g = fr[fr.arm == arm].groupby("n_labels")[col].agg(["mean", "min", "max"])
-                series(ax, g.index.to_numpy(), g["mean"].to_numpy(), g["min"].to_numpy(), g["max"].to_numpy(), c, mk, filled, ls=ls)
+                dodge = 1.0375 ** (2 * (2 * ai + ci) - 3)
+                series(ax, g.index.to_numpy() * dodge, g["mean"].to_numpy(), g["min"].to_numpy(), g["max"].to_numpy(), c, mk, filled, ls=ls)
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xticks([1000, 3000, 10000]); ax.set_xticklabels(["1,000", "3,000", "10,000"])
         ax.set_xlabel("Labelled profiles"); ax.set_title(title, fontsize=7, fontweight="normal")
@@ -100,7 +106,8 @@ def main():
                     loc="upper right", fontsize=7, frameon=False, handlelength=2.2)
     axd["c"].legend(handles=[Line2D([], [], color=INK, lw=1.0, label="90% of CpGs removed"),
                              Line2D([], [], color=INK, lw=1.0, ls=(0, (3, 1.5)), label="27K-array CpGs only")],
-                    loc="lower left", fontsize=7, frameon=False, handlelength=2.2)
+                    # upper right, as in b (30 Nov 2026): at lower left the re-derived 27K-array line crossed the legend text
+                    loc="upper right", fontsize=7, frameon=False, handlelength=2.2)
 
     # d: sequencing cohort, pretrained model recalibrated against models trained on the cohort
     ax = axd["d"]
@@ -108,7 +115,8 @@ def main():
         g = rr[rr.method == m].groupby("n_labelled").mae.mean()
         series(ax, g.index.to_numpy(), g.to_numpy(), None, None, c, mk, filled, ls=ls)
     ax.set_xlabel("Labelled samples of the sequencing cohort"); ax.set_ylabel("MAE, remaining samples (years)")
-    ax.set_title("RRBS cohort: adapt MethylGPT or train on the cohort", fontsize=7, fontweight="normal")
+    # 30 Nov 2026: shorter title, parallel to e; the longer one ran past the axes under the panel letter e
+    ax.set_title("RRBS cohort, 10 to 88 labelled samples", fontsize=7, fontweight="normal")
 
     # e: each sample's mean held-out prediction with 20 labelled samples
     ax = axd["e"]
@@ -141,7 +149,8 @@ def main():
         set_domain(axd[k], xlim=(850, 12000), ylim=(1.9, 22))
         axd[k].set_xticks([1000, 3000, 10000]); axd[k].set_xticklabels(["1,000", "3,000", "10,000"])
     axd["c"].set_yticklabels([])
-    axd["d"].set_xticks([10, 20, 40, 60, 88]); set_domain(axd["d"], xlim=(6, 92), ylim=(5.5, 11.2))
+    # floor 5.5 -> 5.25 (29 Nov 2026): room for the MethylGPT label under the re-derived line (see RRBS above)
+    axd["d"].set_xticks([10, 20, 40, 60, 88]); set_domain(axd["d"], xlim=(6, 92), ylim=(5.25, 11.2))
     for _, lab, c, _, _, _, (x_, y_, ha, va) in RRBS:
         axd["d"].text(x_, y_, lab, fontsize=6, ha=ha, va=va, color=INK if lab == "Mean age" else c)
     axd["e"].set_xticks([20, 50, 80]); axd["e"].set_yticks([20, 50, 80])

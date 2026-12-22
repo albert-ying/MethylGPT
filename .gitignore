@@ -51,6 +51,6 @@ tests/
 wandb/
 lightning_logs/
 
-# MethylGPT 2 release: keep the package test and the log of the fresh-environment tutorial run
-!methylgpt2/package/tests/
-!methylgpt2/package/tests/*.log
+# MethylGPT release: keep the package test and the logs of the fresh-environment tutorial runs
+!methylgpt/package/tests/
+!methylgpt/package/tests/*

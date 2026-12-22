@@ -24,8 +24,10 @@ HERE = Path(__file__).resolve().parent
 A = HERE.parent / "artifacts"
 STEM = "supplementary_reconstruction_diagnostics_2026-10-18"
 retro_style()
+# the comparison model of panel e is named "CpG-token baseline" here, as relabel_cpg_token_baseline_2026-11-13.py did
+# on the rendered figure (Supplementary Note 9 naming, 13 November 2026), so the render needs no relabel step (30 Nov 2026)
 M = {"methylgpt2": ("MethylGPT", RUST["400"], "o"), "knn10": ("Nearest neighbours", BLUE["400"], "D"),
-     "cpg_mean": ("CpG means", GRAY["400"], "s"), "january_mlm": ("Originally submitted model", SAGE["500"], "^")}
+     "cpg_mean": ("CpG means", GRAY["400"], "s"), "january_mlm": ("CpG-token baseline", SAGE["500"], "^")}
 ORDER = ("cpg_mean", "knn10", "methylgpt2")
 
 
@@ -180,12 +182,12 @@ def main():
     point_range(ax["e1"], EM, J, "mse", "{:.4f}", (0.001, 0.05), log=True)
     ax["e1"].set_xscale("log")
     ax["e1"].set_xlabel("Masked-value MSE")
-    ax["e1"].set_title(f"Originally submitted model\n{J['n_profiles']} profiles, {J['n_datasets']} datasets",
+    ax["e1"].set_title(f"CpG-token baseline\n{J['n_profiles']} profiles, {J['n_datasets']} datasets",
                        fontsize=7, fontweight="normal", loc="left")
     point_range(ax["e2"], EM, J, "within_cpg_r2_pooled", "{:.2f}", (-0.5, 1.0))
     ax["e2"].set_xlabel("Within-CpG $R^2$")
     for k in ("e1", "e2"):
-        ax[k].set_yticklabels(["CpG means", "Originally\nsubmitted model", "MethylGPT"])
+        ax[k].set_yticklabels(["CpG means", "CpG-token\nbaseline", "MethylGPT"])
     beta_bin_panel(ax["e3"], J["by_beta_bin"], EM)
     ax["e3"].set_yscale("log")
     ax["e3"].set_ylabel("Mean absolute error")

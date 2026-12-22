@@ -8,10 +8,10 @@ nb.cells = [
        "Predict age and 25 full-array clock outputs, convert a 27K-array profile to the full 49,156-CpG vocabulary, "
        "and compute sample embeddings. The example file holds six public 450K profiles from GSE54848 "
        "(dermal fibroblasts and iPSCs after three passages); none of them were used to train MethylGPT.\n\n"
-       "Set `BUNDLE` to the unpacked model bundle (`methylgpt-1.1`). Predicted age is the mean of three training runs. "
+       "Set `BUNDLE` to the unpacked model bundle (`methylgpt-1.2`). Predicted age is the mean of three training runs. "
        "A GPU is used when available; CPU also works."),
     code("import os\nimport numpy as np\nimport pandas as pd\nfrom methylgpt import MethylGPT\n\n"
-         "BUNDLE = os.environ.get('METHYLGPT_BUNDLE', 'methylgpt-1.1')\n"
+         "BUNDLE = os.environ.get('METHYLGPT_BUNDLE', 'methylgpt-1.2')\n"
          "model = MethylGPT.from_pretrained(BUNDLE)\n"
          "print(model.device, len(model.vocab), 'vocabulary CpGs')"),
     md("## Input\nRows are samples, columns are CpG probe IDs, values are beta values in [0, 1]. "

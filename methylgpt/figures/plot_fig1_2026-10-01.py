@@ -25,7 +25,7 @@ from nature_figure_utils import (retro_style, figsize_nature, trim_axes, add_pan
 A = Path(__file__).resolve().parent.parent / "artifacts"
 retro_style()
 # figure-wide key: MethylGPT rust, raw-CpG methods blue, other published methods sage, mean baselines grey
-C = {"MethylGPT": RUST["400"], "Nearest neighbours": BLUE["400"], "CpG means": GRAY["400"], "Original MethylGPT": SAGE["500"],
+C = {"MethylGPT": RUST["400"], "Nearest neighbours": BLUE["400"], "CpG means": GRAY["400"], "CpG-token baseline": SAGE["500"],
      "methyLImp2": SAGE["300"]}
 
 
@@ -45,7 +45,7 @@ def schematic(ax):
     y, h = 10.0, 9.5
     boxes = [
         (0.5, 17.0, "Input profile", "any subset of the 49,156\nvocabulary CpGs", "input"),
-        (20.7, 17.0, "Input layer", "probabilistic, 1,536 latent\ndimensions, 145,700 profiles", "representation"),
+        (20.7, 17.0, "Input layer", "1,536 latent dimensions;\npretrained on\n145,700 profiles", "representation"),
         (40.9, 17.0, "Encoder", "profile + latent scores in;\n8 attention blocks", "representation"),
         (61.1, 17.0, "Embedding", "2,048 dimensions", "representation"),
         (81.3, 18.2, "Predictions", "age (mean of 3 runs), sex,\ntissue, 25 clock outputs", "output"),
@@ -68,8 +68,7 @@ def schematic(ax):
     ax.plot([xin, xin, xen], [y + h + 0.3, yt, yt], color=BLUE["400"], lw=1.0, zorder=2, solid_capstyle="butt")
     flow_arrow(ax, (xen, yt), (xen, y + h + 0.3), kind="representation")
     ax.text((xin + xen) / 2, yt + 0.5, "profile (values, residuals, observation mask)", ha="center", va="bottom", fontsize=6, color=INK)
-    ax.text(61.1, yi + hi / 2, "One encoder pass per profile and training run, without recursion\n(age: mean of three runs); the encoder was trained on masked\nvalues, then on age, sex, tissue and clock targets",
-            ha="left", va="center", fontsize=6, color=INK)
+    # the sentence on encoder passes and training order is in the legend of Supplementary Fig. 18a (no prose on the canvas)
 
 
 def main():
@@ -120,8 +119,8 @@ def main():
         ax.scatter(xx + off, [r[1][key]["mse"] for r in rows], s=14, marker=mk, color=C[name], label=name,
                    edgecolors="none", clip_on=False, zorder=3)
     jan = [(i, r[1]["january_mlm"]["mse"]) for i, r in enumerate(rows) if "january_mlm" in r[1]]
-    ax.scatter([xx[i] + 0.21 for i, _ in jan], [v for _, v in jan], s=14, marker="^", color=C["Original MethylGPT"],
-               label="Original MethylGPT ($n$ = 500)", edgecolors="none", clip_on=False, zorder=3)
+    ax.scatter([xx[i] + 0.21 for i, _ in jan], [v for _, v in jan], s=14, marker="^", color=C["CpG-token baseline"],
+               label="CpG-token baseline ($n$ = 500)", edgecolors="none", clip_on=False, zorder=3)
     ax.set_yscale("log")
     ax.set_ylim(2e-3, 0.12)
     ax.set_yticks([3e-3, 1e-2, 3e-2]); ax.set_yticklabels(["0.003", "0.01", "0.03"])
@@ -146,7 +145,7 @@ def main():
     seeds = sorted(k for k in gj["conditions"] if k.endswith("_rate30_per_sample"))
     per = {k: np.mean([gj["conditions"][s_][k] for s_ in seeds], axis=0) for k in ("MLM", "fold_mean", "donor_knn_k5", "methylgpt2", "methylgpt2_foldmean")}
     ml = A / "eval/gse308517_methylimp2_2026-10-01.json"
-    rows = [("Original MethylGPT", per["MLM"], C["Original MethylGPT"], "^"), ("CpG means", per["fold_mean"], GRAY["400"], "s")]
+    rows = [("CpG-token baseline", per["MLM"], C["CpG-token baseline"], "^"), ("CpG means", per["fold_mean"], GRAY["400"], "s")]
     if ml.exists():
         mj = json.loads(ml.read_text())
         rows.append(("methyLImp2", np.mean([mj["conditions"][s_]["methylimp2"] for s_ in sorted(k for k in mj["conditions"] if k.endswith("_rate30_per_sample"))], axis=0),

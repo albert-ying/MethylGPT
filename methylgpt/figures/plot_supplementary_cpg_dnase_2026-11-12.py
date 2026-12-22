@@ -9,16 +9,18 @@ minus randomly initialized h, and the decoder-state UMAP row.
 Panels b-g are drawn from the local aggregate files:
   ../artifacts/eval/cpg_representation_si_2026-10-18.json          kNN, AUC and interval results
   ../artifacts/eval/cpg_representation_si_figdata_2026-10-18.npz   island confusion matrices and vote histograms
-(benchmark_cpg_representations_si_2026-10-18.py). Panel a cannot be redrawn: its UMAP coordinates,
-../artifacts/eval/cpg_umap_si_2026-10-18.npz, are not on this machine. Panel a is therefore taken from the installed
-figure (supplementary_figure9_installed_2026-11-10.pdf/.png, a copy of manuscript_v13/figures/supplementary_figure9.*):
-its top band (island-relation legend, column titles and the loadings row) and its raw-beta row are kept unchanged, the
-decoder-state row between them is cut out, and the raw-beta row moves up into its place at the same row spacing. The cut
-lines lie in blank bands of the installed PNG (checked below) and are converted to PDF points at 300 dpi, so the PDF and
-the PNG are cut at the same places. Panels b-g are gated by the nature-figure preflight and placed below panel a.
+(benchmark_cpg_representations_si_2026-10-18.py). Panel a is drawn from
+  ../artifacts/eval/cpg_umap_si_2026-10-18.npz                     UMAP coordinates (illustration only)
+  ../artifacts/cpg_annotation_2026-10-01.parquet                   manifest annotation (UMAP colours)
+with the drawing code of plot_supplementary_cpg_dnase_2026-10-18.py (island-relation legend, column titles, the
+input-layer loadings row and the raw-beta row; no decoder-state row). Until 30 November 2026 panel a was cut from the
+earlier installed figure (supplementary_figure9_installed_2026-11-10.*), because the npz was only on the server; package
+8 brought the re-derived npz, so the loadings row now shows the re-derived model. Panel a keeps the geometry of that
+installed band (A_* below). Panels b-g are gated by the nature-figure preflight and placed below panel a.
 
-Outputs (this folder): supplementary_figure_cpg_dnase_2026-11-12_bg.pdf/.png (panels b-g) and
-supplementary_figure_cpg_dnase_2026-11-12.pdf/.png (the assembled figure).
+Outputs (this folder): supplementary_figure_cpg_dnase_2026-11-12_a.pdf/.png (panel a),
+supplementary_figure_cpg_dnase_2026-11-12_bg.pdf/.png (panels b-g) and supplementary_figure_cpg_dnase_2026-11-12.pdf/.png
+(the assembled figure).
 Run: MPLBACKEND=Agg /opt/homebrew/bin/python3 plot_supplementary_cpg_dnase_2026-11-12.py
 """
 import json
@@ -26,6 +28,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -36,20 +39,30 @@ import fitz
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, "nature-figure")   # the skill's current preflight
 from nature_figure_utils import (retro_style, figsize_nature, add_panel_labels, nature_legend, save_figure, trim_axes,  # noqa: E402
-                                 pad_categorical_axis, ref_line, label_panel_group, confusion_matrix_panel,
-                                 ERRORBAR, TYPE, RUST, GRAY, BLUE, GOLD, SAGE, INK)
+                                 pad_categorical_axis, ref_line, label_panel_group, confusion_matrix_panel, mark_pictorial,
+                                 figure_preflight, LABEL_PROPS, ERRORBAR, TYPE, RUST, GRAY, BLUE, GOLD, SAGE, INK)
 
 A = HERE.parent / "artifacts"
 SRC_JSON = A / "eval/cpg_representation_si_2026-10-18.json"
 SRC_NPZ = A / "eval/cpg_representation_si_figdata_2026-10-18.npz"
-OLD_PDF = HERE / "supplementary_figure9_installed_2026-11-10.pdf"
-OLD_PNG = HERE / "supplementary_figure9_installed_2026-11-10.png"
+UMAP_NPZ = A / "eval/cpg_umap_si_2026-10-18.npz"
+ANN = A / "cpg_annotation_2026-10-01.parquet"
 NAME = "supplementary_figure_cpg_dnase_2026-11-12"
 S = 300 / 72
-# cut lines in the installed 300-dpi PNG (pixels): top band [0, A_END) holds the legend, column titles and loadings row;
-# the raw-beta row is [B_START, B_END); B_START is chosen so that the row's first ink sits where the decoder-state row's
-# first ink sat (pixel 545), keeping the row spacing
-A_END, B_START, B_END = 508, 786, 1016
+# Panel a geometry in PDF points from the top left, measured on the installed band (the earlier version of this script
+# stacked rows [0, 508) and [786, 1016) px of supplementary_figure9_installed_2026-11-10, a 519.12 x 177.12 pt band):
+# axes boxes from the rasterized UMAP extents and the 3% / 4% autoscale margins, legend top, panel letter baseline.
+# Drawn at these positions, the twelve UMAP rasters land on the installed image boxes to the pixel and every text span
+# (legend, column titles, row labels, letter) lies within 0.07 pt of the installed one (check of 30 November 2026).
+A_W, A_H = 519.1204223632812, 177.12
+A_COLS = [(22.58, 101.5), (105.62, 184.78), (188.9, 268.06), (272.18, 351.34), (355.46, 434.62), (438.74, 517.66)]
+A_ROWS = [(65.83, 113.75), (129.67, 177.59)]
+A_LEGEND_TOP = (259.56, 3.5)
+A_LETTER = (1.44, 42.38)
+UMAP_REPS = [("loadings", "Input-layer\nloadings"), ("raw_profiles", "Raw beta\nvalues")]
+# whole-figure composition gates that a band of twelve equal UMAP axes cannot pass on its own; the assembled figure
+# keeps the installed geometry, which passed them as part of the full figure (plot_supplementary_cpg_dnase_2026-10-18.py)
+A_BAND_ONLY = {"uniform-grid", "outer_margin_pct"}
 retro_style()
 
 REPS = [("loadings", "Input-layer loadings", RUST["400"]),
@@ -201,58 +214,84 @@ def draw_bg():
     plt.close(fig)
 
 
+def draw_a():
+    """Panel a from the UMAP npz with the drawing code of plot_supplementary_cpg_dnase_2026-10-18.py (loadings and raw-beta
+    rows, no decoder-state row), on a band with the installed geometry (A_* above). Replaces the cut from the earlier
+    installed image (30 November 2026)."""
+    um = np.load(UMAP_NPZ)
+    ann = pd.read_parquet(ANN)
+    isl_all = ann.island_relation.fillna("NA").to_numpy()[um["idx"]]
+    grid = [(int(a), float(b)) for a, b in um["grid"]]
+    if len(isl_all) != 15000 or len(grid) != len(A_COLS):
+        sys.exit(f"panel a expects 15,000 CpGs and {len(A_COLS)} UMAP settings, found {len(isl_all)} and {len(grid)}; stop")
+    fig = plt.figure(figsize=(A_W / 72, A_H / 72))
+    ua = []
+    for i, (rk, rl) in enumerate(UMAP_REPS):
+        for j, (nn_, md) in enumerate(grid):
+            (x0, x1), (y0, y1) = A_COLS[j], A_ROWS[i]
+            ax = fig.add_axes([x0 / A_W, 1 - y1 / A_H, (x1 - x0) / A_W, (y1 - y0) / A_H])
+            xy = um[f"{rk}__{nn_}__{md}"]
+            m0 = isl_all == "NA"
+            ax.scatter(xy[m0, 0], xy[m0, 1], s=0.35, color=GRAY["100"], alpha=0.5, edgecolors="none", rasterized=True, clip_on=False)
+            for key, lab, col in ISL:
+                m = isl_all == key
+                ax.scatter(xy[m, 0], xy[m, 1], s=0.35, color=col, alpha=0.5, edgecolors="none", rasterized=True, clip_on=False)
+            ax.set_xticks([]); ax.set_yticks([])
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+            mark_pictorial(ax)
+            if i == 0:
+                ax.set_title(f"{nn_} neighbours\nmin. dist. {md}", fontsize=TYPE["tick"], fontweight="normal", loc="center")
+            if j == 0:
+                ax.set_ylabel(rl, fontsize=TYPE["tick"])
+            ua.append(ax)
+    handles = [Line2D([], [], ls="none", marker="o", ms=3.5, color=c, label=f"{l} ($n$ = {(isl_all == k).sum():,})") for k, l, c in ISL]
+    handles.append(Line2D([], [], ls="none", marker="o", ms=3.5, color=GRAY["100"],
+                          label=f"Not on EPIC v1 ($n$ = {(isl_all == 'NA').sum():,})"))
+    fig.legend(handles=handles, title=f"CpG island relation, {len(isl_all):,} CpGs", loc="upper center",
+               bbox_to_anchor=(A_LEGEND_TOP[0] / A_W, 1 - A_LEGEND_TOP[1] / A_H), ncol=5, frameon=False,
+               fontsize=TYPE["legend"], title_fontsize=TYPE["legend"], handletextpad=0.2, columnspacing=1.0, borderaxespad=0.0)
+    fig.text(A_LETTER[0] / A_W, 1 - A_LETTER[1] / A_H, "a", **{**LABEL_PROPS, "va": "baseline", "ha": "left"})
+    rep = figure_preflight(fig, {f"a{i}": a for i, a in enumerate(ua)})
+    other = [b for b in rep["blockers"] if b.get("code") not in A_BAND_ONLY]
+    if other:
+        sys.exit("panel a preflight blockers other than the band-only composition gates: "
+                 + "; ".join(str(b.get("message")) for b in other))
+    with plt.rc_context({"savefig.bbox": "standard"}):   # keep the band's page size (the style crops to tight by default)
+        fig.savefig(str(HERE / f"{NAME}_a.pdf"), dpi=300)
+        fig.savefig(str(HERE / f"{NAME}_a.png"), dpi=300)
+    plt.close(fig)
+
+
 def assemble():
-    old = np.asarray(Image.open(OLD_PNG).convert("RGB"))
-    gray = old.mean(2)
-    for r in (A_END, B_START, B_END):
-        if gray[r].min() < 250:
-            sys.exit(f"cut row {r} of {OLD_PNG.name} is not blank; stop")
+    top = np.asarray(Image.open(HERE / f"{NAME}_a.png").convert("RGB"))   # same RGBA-to-RGB route as panels b-g
+    if top.shape[:2] != (round(A_H * S), round(A_W * S)):
+        sys.exit(f"panel a PNG is {top.shape[1]} x {top.shape[0]} px, expected {round(A_W * S)} x {round(A_H * S)}; stop")
     bg = np.asarray(Image.open(HERE / f"{NAME}_bg.png").convert("RGB"))
-    top = np.concatenate([old[:A_END], old[B_START:B_END]], axis=0)
     W = max(top.shape[1], bg.shape[1])
     canvas = np.full((top.shape[0] + bg.shape[0], W, 3), 255, np.uint8)
     canvas[:top.shape[0], :top.shape[1]] = top
     canvas[top.shape[0]:, :bg.shape[1]] = bg
     Image.fromarray(canvas).save(HERE / f"{NAME}.png", dpi=(300, 300))
 
-    src = fitz.open(OLD_PDF)
-    sp = src[0]
-    if abs(sp.rect.height * S - old.shape[0]) > 2:
-        sys.exit("installed PDF and PNG do not match at 300 dpi; stop")
+    adoc = fitz.open(HERE / f"{NAME}_a.pdf")
+    if len(adoc[0].get_image_info()) != 2 * len(A_COLS):
+        sys.exit(f"expected {2 * len(A_COLS)} UMAP images in panel a; stop")
     bgdoc = fitz.open(HERE / f"{NAME}_bg.pdf")
     bw, bh = bgdoc[0].rect.width, bgdoc[0].rect.height
-    a_end, b0, b1 = A_END / S, B_START / S, B_END / S
-    W0, H0 = sp.rect.width, sp.rect.height
-
-    def keep_only(y0, y1):
-        """A copy of the installed page with everything outside [y0, y1) deleted, so the clipped placement carries no
-        hidden content (in particular no decoder-state images)."""
-        d = fitz.open(OLD_PDF)
-        pg = d[0]
-        for r in (fitz.Rect(0, 0, W0, y0), fitz.Rect(0, y1, W0, H0)):
-            if r.height > 0:
-                pg.add_redact_annot(r, fill=False)
-        pg.apply_redactions(images=fitz.PDF_REDACT_IMAGE_REMOVE, graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
-                            text=fitz.PDF_REDACT_TEXT_REMOVE)
-        return d
-
-    part_a, part_b = keep_only(0, a_end), keep_only(b0, b1)
-    if [len(p[0].get_image_info()) for p in (part_a, part_b)] != [6, 6]:
-        sys.exit("expected six UMAP images in each kept row; stop")
-    top_h = a_end + (b1 - b0)
     out = fitz.open()
-    page = out.new_page(width=max(W0, bw), height=top_h + bh)
-    page.show_pdf_page(fitz.Rect(0, 0, W0, a_end), part_a, 0, clip=fitz.Rect(0, 0, W0, a_end))
-    page.show_pdf_page(fitz.Rect(0, a_end, W0, top_h), part_b, 0, clip=fitz.Rect(0, b0, W0, b1))
-    page.show_pdf_page(fitz.Rect(0, top_h, bw, top_h + bh), bgdoc, 0)
+    page = out.new_page(width=max(A_W, bw), height=A_H + bh)
+    page.show_pdf_page(fitz.Rect(0, 0, A_W, A_H), adoc, 0)
+    page.show_pdf_page(fitz.Rect(0, A_H, bw, A_H + bh), bgdoc, 0)
     out.save(HERE / f"{NAME}.pdf", garbage=3, deflate=True)
     print(f"assembled {NAME}.pdf ({page.rect.width:.1f} x {page.rect.height:.1f} pt) and {NAME}.png "
           f"({canvas.shape[1]} x {canvas.shape[0]} px); panel b-g part {bw:.1f} x {bh:.1f} pt, {bg.shape[1]} x {bg.shape[0]} px")
 
 
 if __name__ == "__main__":
-    for path in (SRC_JSON, SRC_NPZ, OLD_PDF, OLD_PNG):
+    for path in (SRC_JSON, SRC_NPZ, UMAP_NPZ, ANN):
         if not path.exists():
             sys.exit(f"Cannot proceed - required data file not found: {path}")
+    draw_a()
     draw_bg()
     assemble()

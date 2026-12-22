@@ -83,7 +83,9 @@ def main(with_input_layer=True):
     ax.set_xticks(x); ax.set_xticklabels([f"{int(100 * float(k))}%" for k in rates])
     ax.set_xlabel("CpGs masked"); ax.set_ylabel("Held-out MSE minus\nstep-2,000 checkpoint (×10$^{-6}$)")
     ax.set_title(f"Held-out ({h['n_profiles']:,} profiles)", fontsize=7, fontweight="normal")
-    nature_legend(ax, loc="upper left")
+    # 30 Nov 2026: in the re-derived curve the step-4,000 interval at 15% masked runs to the top of the axis through an
+    # upper-left legend, so the legend sits upper right, above the 70% intervals.
+    nature_legend(ax, loc="upper right")
 
     trim_axes(fig)
     tighten_to_data(fig)

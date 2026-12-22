@@ -224,7 +224,7 @@ def fig25():
     pv = p.pivot_table(index="dataset_label", columns="label", values="value")
     ax.scatter(pv["Nearest-neighbour imputation"], pv["MethylGPT-imputed CpGs"], s=16, facecolors=RUST["300"], edgecolors=INK, linewidths=0.4, clip_on=False, zorder=3)
     ax.set_xlabel("AUC, nearest-neighbour imputation"); ax.set_ylabel("AUC, MethylGPT-imputed CpGs")
-    ax.set_title(f"$n$ = {len(pv)} datasets, 5% of CpGs")
+    ax.set_title(f"$n$ = {len(pv)} datasets, {int(round(100 * p.keep_fraction.iloc[0]))}% of CpGs")
     lo = np.floor(min(pv.min().min(), 0.5) * 20) / 20
     trim_axes(fig)
     set_domain(axd["a"], ylim=(-0.9, len(qs) - 0.5))

@@ -23,7 +23,9 @@ from nature_figure_utils import (retro_style, figsize_nature, trim_axes, add_pan
 HERE = Path(__file__).resolve().parent
 A = HERE.parent / "artifacts"
 retro_style()
-PUBLISHED = {"AltumAge (reported)": 2.153, "Original MethylGPT": 2.21}
+# "CpG-token baseline" is the original MethylGPT (Supplementary Note 9 naming, 13 November 2026); named here rather than by
+# relabel_cpg_token_baseline_2026-11-13.py on the rendered figure, so the render needs no relabel step (30 Nov 2026)
+PUBLISHED = {"AltumAge (reported)": 2.153, "CpG-token baseline": 2.21}
 MG, EN = "MethylGPT", "ElasticNet (same labels)"
 
 
@@ -63,9 +65,11 @@ def main():
     axd = {"a": fig.add_subplot(r1[0]), "b": fig.add_subplot(r1[1]), "c": fig.add_subplot(r2[0]),
            "d": fig.add_subplot(r2[1]), "e": fig.add_subplot(r3[0]), "f": fig.add_subplot(r3[1])}
 
-    # a: validation MedAE during training (age, sex and tissue stage, then clock targets added at step 8,000)
+    # a: validation MedAE during training (age, sex and tissue stage, then clock targets added); each run's clock stage
+    # starts from its age-stage checkpoint with the lowest validation MedAE (Methods), so its curve is drawn from that step
     ax = axd["a"]
     dash = (0, (3, 1.5))   # second encoder learning rate (3e-4) of the control
+    start = {}
     for log, c, lab, ls in (("train_aging_heads_clean_2026-10-01.log", RUST["300"], "Pretrained, three seeds", "-"),
                             ("train_aging_heads_seed20261002.log", RUST["300"], None, "-"), ("train_aging_heads_seed20261003.log", RUST["300"], None, "-"),
                             ("train_aging_heads_nopretrain_lr5e-5.log", PLUM["400"], "Randomly initialized", "-"),
@@ -73,10 +77,13 @@ def main():
         cv = curve(log)
         if cv is not None:
             ax.plot(cv[:, 0], cv[:, 1], ls=ls, lw=0.9, color=c, label=lab, clip_on=False)
-    for log in ("train_multitask_bio_2026-10-01.log", "train_multitask_bio_seed20261002.log", "train_multitask_bio_seed20261003.log"):
+            start[log] = float(cv[np.argmin(cv[:, 1]), 0])
+    for log, age_log in (("train_multitask_bio_2026-10-01.log", "train_aging_heads_clean_2026-10-01.log"),
+                         ("train_multitask_bio_seed20261002.log", "train_aging_heads_seed20261002.log"),
+                         ("train_multitask_bio_seed20261003.log", "train_aging_heads_seed20261003.log")):
         cv = curve(log)
         if cv is not None:
-            ax.plot(cv[:, 0] + 8000, cv[:, 1], "-", lw=0.9, color=RUST["500"],
+            ax.plot(cv[:, 0] + start[age_log], cv[:, 1], "-", lw=0.9, color=RUST["500"],
                     label="After adding clock targets" if log.endswith("2026-10-01.log") else None, clip_on=False)
     ax.set_xscale("log")
     ax.set_xlabel("Training step"); ax.set_ylabel("Validation MedAE (years)")
@@ -100,7 +107,7 @@ def main():
     ci_mg, ci_en = ra["ensemble"]["medae_ci95_dataset_bootstrap"], ra["elastic net"]["medae_ci95_dataset_bootstrap"]
     # (label, comparator MedAE, MethylGPT MedAE on the same profiles, marker, comparator colour, comparator 95% CI or None)
     rows = [("Elastic net, same age labels", res["altumage_test"][EN]["all"]["medae"], mg_all, "s", BLUE["400"], ci_en),
-            ("Original MethylGPT", PUBLISHED["Original MethylGPT"], mg_all, "^", SAGE["500"], None),
+            ("CpG-token baseline", PUBLISHED["CpG-token baseline"], mg_all, "^", SAGE["500"], None),
             ("AltumAge (reported)", PUBLISHED["AltumAge (reported)"], mg_all, "*", GOLD["500"], None),
             ("AltumAge (pyaging)", ck["AltumAge"]["clock"]["medae"], ck["AltumAge"][MG]["medae"], "D", GOLD["500"], None),
             ("Horvath multi-tissue", ck["Horvath 2013"]["clock"]["medae"], ck["Horvath 2013"][MG]["medae"], "D", GOLD["500"], None),
@@ -177,7 +184,6 @@ def main():
     trim_axes(fig)
     axd["a"].set_xticks([1000, 2000, 5000, 10000, 18000]); axd["a"].set_xticklabels(["1,000", "2,000", "5,000", "10,000", "18,000"])
     set_domain(axd["a"], xlim=(950, 18500))
-    axd["a"].axvline(8000, color=GRAY["300"], lw=0.6, ls=(0, (2, 2)), zorder=0)
     axd["a"].text(8400, 2.75, "clock targets\nadded", fontsize=6, ha="left", va="bottom", color=INK)
     axd["b"].set_xticks([0, 40, 80, 120]); axd["b"].set_yticks([0, 40, 80, 120])
     set_domain(axd["b"], xlim=(-3, 120), ylim=(-3, 120))

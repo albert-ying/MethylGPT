@@ -96,16 +96,14 @@ def sf2():
 
 
 def sf3():
+    # 30 Nov 2026: one series only; the whole-blood refit of the input layer is no longer shown (one model in the paper)
     a = json.loads((A / "gs_features_2026-10-01/extraction_record_allcore_core.json").read_text())["marker_r2_gs"]
-    b = json.loads((A / "gs_features_2026-10-01/extraction_record_blood_core.json").read_text())["marker_r2_gs"]
     keys = list(a)
     fig, ax = plt.subplots(figsize=figsize_nature("1.5col", aspect=0.5), layout="constrained")
     yy = np.arange(len(keys))[::-1]
-    ax.scatter([a[k] for k in keys], yy, s=18, color=RUST["400"], label="All-tissue input layer (MethylGPT)", clip_on=False, zorder=3)
-    ax.scatter([b[k] for k in keys], yy, s=18, marker="D", color=BLUE["400"], label="Whole-blood input layer", clip_on=False, zorder=3)
+    ax.scatter([a[k] for k in keys], yy, s=18, color=RUST["400"], clip_on=False, zorder=3)
     ax.set_yticks(yy); ax.set_yticklabels(keys)
     ax.set_xlabel("Reconstruction $R^2$ in Generation Scotland")
-    nature_legend(ax, loc="upper right")
     trim_axes(fig)
     pad_categorical_axis(ax, "y", pad=0.6)
     ref_line(ax, x=0)
@@ -231,8 +229,14 @@ def sf6():
     ax.set_yticks(yy); ax.set_yticklabels([r[0] for r in rows])
     ax.set_xlabel("Error (years)")
 
+    hi = int(np.ceil(max(max(v["pretrained"], v["no_pretraining"]) for _, v, _ in rows) + 0.3))
+
     def pads():
         pad_categorical_axis(axd["b"], "y", pad=0.5)
+        # whole-year ticks from 1 with room past the largest error, so no marker sits on the spine end
+        axd["b"].set_xticks(range(1, hi + 1))
+        axd["b"].set_xlim(0.9, hi + 0.1)
+        axd["b"].spines["bottom"].set_bounds(1, hi)
     save(fig, axd, "supplementary_figure6_2026-10-03", "data: AltumAge test set and 34 held-out datasets; eval/pretraining_control_2026-10-03.json", pads)
 
 

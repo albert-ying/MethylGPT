@@ -6,7 +6,7 @@ the 49,156-CpG vocabulary are ignored, and vocabulary CpGs that are absent or Na
 as unobserved. Nothing is mean-imputed before the model sees the data.
 
     from methylgpt import MethylGPT
-    model = MethylGPT.from_pretrained("path/to/methylgpt-1.1")
+    model = MethylGPT.from_pretrained("path/to/methylgpt-1.2")
     ages = model.predict_age(betas)          # Series, years (mean of the age-ensemble members)
     runs = model.predict_age_runs(betas)     # one column of predicted age per training run
     clocks = model.predict_clocks(betas)     # 25 distilled full-array clock outputs

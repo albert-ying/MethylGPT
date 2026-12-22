@@ -9,14 +9,14 @@ pip install -e .                 # numpy, pandas, torch
 pip install -e ".[examples]"     # plus jupyter and matplotlib for the notebook
 ```
 
-Download the files of the model bundle `methylgpt-1.1` from the release
-[v1.1.2](https://github.com/albert-ying/MethylGPT/releases/tag/v1.1.2) into one folder named
-`methylgpt-1.1`: config.json, vocab.txt, core.npz, weights.pt, weights_run2.pt and weights_run3.pt for the age
-ensemble, weights_age_stage.pt for the disease embedding of the paper, and checksums.sha256
-(`shasum -a 256 -c checksums.sha256` inside the folder checks them).
+Download the files of the model bundle `methylgpt-1.2` from the release
+[methylgpt-1.2](https://github.com/albert-ying/MethylGPT/releases/tag/methylgpt-1.2) into one folder named
+`methylgpt-1.2`: `config.json`, `vocab.txt`, `core.npz`, `weights.pt`, `weights_run2.pt` and `weights_run3.pt` for the age
+ensemble, `weights_age_stage.pt` for the encoder after the age, sex and tissue stage, and `checksums.sha256`
+(`shasum -a 256 -c checksums.sha256` inside the folder checks them). Bundle `methylgpt-1.1`, used for the Generation Scotland
+disease analyses of the paper, is available at release [v1.1.2](https://github.com/albert-ying/MethylGPT/releases/tag/v1.1.2).
 
-In the paper, the factor model (`core.npz`) is the probabilistic input layer, and its factor scores are the latent
-scores.
+In the paper, `core.npz` holds the pretrained input layer, and `factor_scores()` returns the latent scores.
 
 ## Use
 
@@ -24,7 +24,7 @@ scores.
 import pandas as pd
 from methylgpt import MethylGPT
 
-model = MethylGPT.from_pretrained("methylgpt-1.1")       # GPU if available, otherwise CPU
+model = MethylGPT.from_pretrained("methylgpt-1.2")       # GPU if available, otherwise CPU
 betas = pd.read_csv("betas.csv", index_col=0)            # samples x CpG IDs, beta values in [0, 1]
 
 pred = model.predict(betas)       # age (years), p_male, tissue, 25 distilled clock outputs
@@ -51,8 +51,7 @@ scores, reconstruction and imputation come from the factor model, which the thre
 | All features of the residual disease model, in the column order of the fitted models | the three rows above | `model.disease_features(betas)` |
 
 `model.embed(betas)` without `stage` returns the embedding of the released encoder (run 1 after clock
-distillation), which is the input of the prediction heads. The disease models in the paper were fitted on
-the earlier `age_stage` embedding, so use `stage="age_stage"` to reproduce them:
+distillation), which is the input of the prediction heads. The Generation Scotland disease models in the paper used bundle `methylgpt-1.1` and its `age_stage` embedding, so load `methylgpt-1.1` and pass `stage="age_stage"` to reproduce them:
 
 ```python
 E = model.embed(betas, stage="age_stage")   # the embedding used for the disease models in the paper
@@ -76,11 +75,11 @@ from full arrays; they are not replacements for clocks measured on complete data
 To apply an existing linear clock to profiles that lack some of its CpGs, fill them with
 `model.impute(betas)` first (the factor model's reconstruction; `method="transformer"` adds the encoder's correction,
 which is not more accurate). In the MethylGPT evaluation, an elastic-net age model applied this way had a
-median absolute error of 3.39 years with 90% of CpGs removed (MethylGPT 3.25 years; 19.35 years when the
+median absolute error of 3.47 years with 90% of CpGs removed (MethylGPT 3.43 years; 19.35 years when the
 missing CpGs were filled with training means).
 
 `examples/quickstart.ipynb` runs end to end on six public GSE54848 profiles.
-The SHA-256 checksums of the files of bundle methylgpt-1.1 are in `methylgpt-1.1.checksums.sha256` (also inside the bundle as `checksums.sha256`).
+The SHA-256 checksums of the files of bundles `methylgpt-1.2` and `methylgpt-1.1` are in `methylgpt-1.2.checksums.sha256` and `methylgpt-1.1.checksums.sha256` (also inside each bundle as `checksums.sha256`).
 
 Example data (in `examples/`, public):
 
@@ -93,11 +92,12 @@ Example data (in `examples/`, public):
 - `hm27_vocab_cpgs.txt`: the 22,231 vocabulary CpGs that the 27K array (GPL8490) shares with the EPIC array, the
   set used for the 27K scenarios of the paper (the 27K array carries 56 further vocabulary CpGs).
 - `GSE54848_example_analysis_code_ages.csv`: the ages that the analysis code of the paper gives for the six
-  profiles (mean of the three training runs, computed on GPU).
+  profiles with bundle `methylgpt-1.2` (mean of the three training runs, computed on GPU; the corresponding values
+  for bundle `methylgpt-1.1` are in `GSE54848_example_analysis_code_ages_methylgpt-1.1.csv`).
 
 `tests/check_tutorial_agreement.py <bundle>` compares the package's ages for the six profiles with the
-analysis-code ages and fails if any differs by more than 0.01 years (largest difference 0.004 years on GPU and
-0.002 years on CPU with package 1.1.2).
+analysis-code ages and fails if any differs by more than 0.01 years (largest difference 0.006 years on CPU with
+package 1.1.2 and bundle `methylgpt-1.2`).
 
 To reproduce the disease embedding of the paper bit for bit on GPU, set
 `torch.backends.cuda.matmul.allow_tf32 = True` before calling `model.embed(betas, stage="age_stage")`, as the

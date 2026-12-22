@@ -217,7 +217,7 @@ for (y0, y1), new in zip([(92.3, 99.3), (103.3, 116.2), (128.0, 135.0), (139.2, 
 cover(446, 186, 575, 259.2)
 label(510.8, 192.6, "Probabilistic input layer", 7.7, color=hdr_col, weight="bold")
 lab_col = text_color(447, 230, 482, 248)
-label(464.5, 240.5, "PPCA fitted\nto 145,700\nprofiles", 6.3, color=lab_col, ls=1.25)
+label(464.5, 240.5, "Pretrained\non 145,700\nprofiles", 6.3, color=lab_col, ls=1.25)
 # encoder input bar
 bg.add_patch(FancyBboxPatch((490, 204.5), 80, 14.5, boxstyle="round,pad=0,rounding_size=1.5",
                             facecolor="#e6def0", edgecolor="#222222", lw=0.6, zorder=4))
@@ -322,8 +322,8 @@ ax.set_xticks(np.arange(0, 1.01, 0.2)); ax.set_yticks(np.arange(0, 1.01, 0.2))
 ax.tick_params(labelsize=9, length=4); ax.tick_params(which="minor", length=2.2)
 ax.minorticks_on()
 style(ax, out=24)
-ax.set_xlabel("Ground Truth DNA Methylation", fontsize=9, labelpad=2)
-ax.set_ylabel("Predicted DNA Methylation", fontsize=9, labelpad=4)
+ax.set_xlabel("Observed beta value", fontsize=9, labelpad=2)
+ax.set_ylabel("Predicted beta value", fontsize=9, labelpad=4)
 ax.text(-0.02, 0.86, f"MAE: {r30['mae']:.3f}\nWithin-CpG $R^2$: {r30['within_cpg_r2_pooled']:.2f}",
         fontsize=8, ha="left", va="top", linespacing=1.15, transform=ax.transData)
 bins = np.linspace(0, 1, 101)
@@ -362,12 +362,12 @@ ax.set_xticks(np.arange(0, 1.01, 0.2)); ax.set_yticks([-1, -0.5, 0, 0.5, 1])
 ax.tick_params(labelsize=8, length=4); ax.tick_params(which="minor", length=2.2)
 ax.minorticks_on()
 style(ax, out=5)
-ax.set_xlabel("Ground Truth DNA Methylation", fontsize=8.5, labelpad=2)
-ax.set_ylabel("Residual (Predicted - Actual)", fontsize=7.5, labelpad=2)
+ax.set_xlabel("Observed beta value", fontsize=8.5, labelpad=2)
+ax.set_ylabel("Residual (predicted − observed)", fontsize=7.5, labelpad=2)
 ax.text(0.015, 0.97,
-        f"Mean Residual: {stats['resid_mean']:.4f}\nStd Dev Residual: {stats['resid_sd']:.3f}\n"
-        f"Slope vs ground truth: {slopes['methylgpt2']:.3f} (nearest neighbours {slopes['knn10']:.3f}, "
-        f"CpG means {slopes['cpg_mean']:.3f})",
+        (f"Mean residual: {stats['resid_mean']:.4f}\nResidual s.d.: {stats['resid_sd']:.3f}\n"
+         f"Slope on observed value: {slopes['methylgpt2']:.3f} (nearest neighbours {slopes['knn10']:.3f}, "
+         f"CpG means {slopes['cpg_mean']:.3f})").replace("-", "\u2212"),
         fontsize=5.5, ha="left", va="top", transform=ax.transAxes, linespacing=1.15)
 
 # ---------------------------------------------------------------- f: absolute error by methylation level
@@ -402,8 +402,8 @@ ax.set_xticks(np.arange(0, 1.01, 0.1)); ax.set_xticklabels([f"{v:.1f}" for v in 
 ax.set_yticks([0, 0.05, 0.10, 0.15]); ax.set_yticklabels(["0.00", "0.05", "0.10", "0.15"])
 ax.tick_params(labelsize=6.5, length=3.5)
 style(ax, out=6)
-ax.set_xlabel("Methylation Level", fontsize=7, labelpad=2)
-ax.set_ylabel("Absolute Error", fontsize=7, labelpad=2)
+ax.set_xlabel("Observed beta value", fontsize=7, labelpad=2)
+ax.set_ylabel("Absolute error", fontsize=7, labelpad=2)
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0.925), ncol=3, fontsize=5.5, frameon=False, handletextpad=0.1,
           columnspacing=0.9, borderaxespad=0.1)
 ax.text(-0.04, 0.214, "MAE", fontsize=5.5, ha="right", va="bottom", transform=ax.transData)
@@ -419,7 +419,7 @@ base = PdfReader(str(ORIG_PDF)).pages[0]
 base.merge_page(over)
 w = PdfWriter()
 w.add_page(base)
-w.add_metadata({"/Title": "MethylGPT Figure 1 (revision rebuild of the original figure)"})
+w.add_metadata({"/Title": "MethylGPT Figure 1"})
 STEM = "fig1_with_original_model" if P2P else "fig1"
 pdf_out = OUT / f"{STEM}.pdf"
 with open(pdf_out, "wb") as fh:

@@ -270,7 +270,7 @@ def panel_e(fig):
     at, ck = ens["a_altumage_test"], ens["e_clocks_altumage_test"]
     z = "Zhang 2019 (>= 90% of its CpGs observed)"
     rows = [("MethylGPT", at["ensemble"]["medae"], at["ensemble"]["medae_ci95_dataset_bootstrap"], at["ensemble"]["n"]),
-            ("ElasticNet", at["elastic net"]["medae"], at["elastic net"]["medae_ci95_dataset_bootstrap"], at["elastic net"]["n"]),
+            ("Elastic net", at["elastic net"]["medae"], at["elastic net"]["medae_ci95_dataset_bootstrap"], at["elastic net"]["n"]),
             ("MLP (AltumAge)", ov.loc["MLP", "estimate"], [ov.loc["MLP", "ci95_lo"], ov.loc["MLP", "ci95_hi"]], int(ov.loc["MLP", "n_profiles"])),
             ("Horvath", ck["Horvath 2013"]["clock"]["medae"], None, ck["Horvath 2013"]["clock"]["n"]),
             ("Hannum", ck["Hannum"]["clock"]["medae"], None, ck["Hannum"]["clock"]["n"]),
@@ -292,7 +292,7 @@ def panel_e(fig):
     ax.axhline(rows[0][1], color="black", lw=0.9, ls=(0, (4, 2.5)), zorder=1)
     ax.set_xticks(xs)
     ax.yaxis.set_major_locator(MultipleLocator(2))
-    ax.set_ylabel("Median Absolute Error", labelpad=3)
+    ax.set_ylabel("Median absolute error (years)", labelpad=3)
     style(ax, 7.3, 8.2, minor_x=False)
     ax.set_xticklabels([{"Horvath skin & blood": "Horvath skin\n& blood", "AltumAge (pyaging)": "AltumAge\n(pyaging)"}.get(r[0], r[0])
                         for r in rows], fontsize=6.8, linespacing=0.95)
@@ -311,7 +311,7 @@ def panel_e(fig):
 
 # ----------------------------------------------------------------------------------------------- panel f
 F_COL = {"MethylGPT": ("#51a1c4", "o"), "Elastic net": ("#b13f54", "s"), "MLP": ("#ddb551", "^")}
-F_LAB = {"MethylGPT": "MethylGPT", "Elastic net": "ElasticNet", "MLP": "MLP (AltumAge)"}
+F_LAB = {"MethylGPT": "MethylGPT", "Elastic net": "Elastic net", "MLP": "MLP (AltumAge)"}
 
 
 def panel_f(fig):
@@ -350,7 +350,7 @@ def panel_f(fig):
         if r is not None:
             xs.append(x); ys.append(r.estimate)
     ax.plot(xs, ys, ls=(0, (3, 2)), color="#b13f54", lw=1.0, marker="s", ms=2.4, mfc="white", zorder=3,
-            label="ElasticNet, MethylGPT imputation")
+            label="Elastic net, MethylGPT imputation")
     hm27 = arrays[2][1]
     top27 = max(get(m, "hm27").ci95_hi for m in F_COL)
     ax.text(hm27, top27 + 0.5, "27K", fontsize=6.2, ha="center", va="bottom")
@@ -360,7 +360,7 @@ def panel_f(fig):
     ax.xaxis.set_minor_locator(MultipleLocator(2))
     ax.yaxis.set_major_locator(MultipleLocator(5))
     ax.set_xlabel("Input data missingness (%)", labelpad=3)
-    ax.set_ylabel("Median Absolute Error", labelpad=3)
+    ax.set_ylabel("Median absolute error (years)", labelpad=3)
     style(ax, 8.2, 9.4, minor_x=False)
     trim(ax)
     h, l = ax.get_legend_handles_labels()
@@ -423,7 +423,7 @@ def panel_g(fig):
     ax.set_ylabel("PC2", labelpad=2)
     style(ax, 7.0, 8.4, offset=6)
     trim(ax)
-    fig.text(165.0 / PW, 1 - 647.0 / PH, "iPSC Reprogramming Trajectory", fontsize=9.0, ha="center", va="center")
+    fig.text(165.0 / PW, 1 - 647.0 / PH, "iPSC reprogramming trajectory", fontsize=9.0, ha="center", va="center")
     cax = fig.add_axes(fig_rect(255.1, 652.0, 267.0, 797.2), zorder=3)
     cb = fig.colorbar(sc, cax=cax)
     cb.outline.set_edgecolor(SPINE)
@@ -432,7 +432,7 @@ def panel_g(fig):
     cb.ax.yaxis.set_minor_locator(AutoMinorLocator(5))
     cb.ax.tick_params(which="major", labelsize=7.0, length=4, width=0.9, color=SPINE)
     cb.ax.tick_params(which="minor", length=2, width=0.6, color=SPINE)
-    cb.set_label("Predicted Age (years)", fontsize=8.4, labelpad=3)
+    cb.set_label("Predicted age (years)", fontsize=8.4, labelpad=3)
     return e
 
 
@@ -451,7 +451,7 @@ def panel_h(fig):
                     label=lab, zorder=3)
     ax.set_xticks(range(0, 51, 10))
     ax.set_yticks(range(0, 61, 10))
-    ax.set_xlabel("Days after sorting", labelpad=3)
+    ax.set_xlabel("Days of reprogramming", labelpad=3)
     ax.set_ylabel("Predicted age (years)", labelpad=3)
     style(ax, 8.2, 9.4, offset=5)
     trim(ax)

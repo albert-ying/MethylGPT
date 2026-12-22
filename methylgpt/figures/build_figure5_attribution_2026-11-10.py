@@ -361,8 +361,8 @@ def panel_e(ax, bx):
     members = t.loc[sorted(c)].sort_values("p")
     top = shared_genes(c, 5)
     ax.text(0.04, 0.08, f"1  {pretty(members.pathway.iloc[0])}", fontsize=TYPE["tick"], fontweight="bold", ha="left", va="center", color=INK)
-    ax.text(0.04, 0.23, f"{len(c)} gene sets · " + ", ".join(it(g) for g in top), fontsize=TXT, ha="left", va="center",
-            color=INK)
+    ax.text(0.04, 0.23, f"{len(c)} gene sets" + (" · " + ", ".join(it(g) for g in top) if top else ""), fontsize=TXT,
+            ha="left", va="center", color=INK)
     cx = np.mean([pos[n][0] for n in c])
     left, right = [], []
     for n in members.index[:N_HUB]:
@@ -382,8 +382,8 @@ def panel_e(ax, bx):
         ax.text(CARD_TXT, y0 - 0.02, "\n".join(name), fontsize=TYPE["tick"], fontweight="bold", ha="left", va="top", color=INK,
                 linespacing=1.0)
         yb = y0 - 0.02 + 0.115 * len(name) + 0.055
-        ax.text(CARD_TXT, yb, f"{len(c)} sets · " + ", ".join(it(g) for g in top), fontsize=TXT, ha="left", va="center",
-                color=INK)
+        ax.text(CARD_TXT, yb, f"{len(c)} sets" + (" · " + ", ".join(it(g) for g in top) if top else ""), fontsize=TXT,
+                ha="left", va="center", color=INK)
         info.append(dict(group=k + 1, lead_set=members.pathway.iloc[0], n_sets=len(c), n_fdr_005=int(sum(sig[n] for n in c)),
                          shared_genes=";".join(top), named_sets=";".join(names)))
     # sets outside the groups
@@ -399,9 +399,14 @@ def panel_e(ax, bx):
     ax.text(kx + 0.68, ky + 0.17, "−log$_{10}$ $P$", fontsize=TXT, ha="left", va="center")
     ax.scatter([kx + 0.95], [ky], s=30, c=RUST["400"], edgecolors=INK, linewidths=0.9, clip_on=False, zorder=3)
     ax.text(kx + 1.04, ky, "FDR < 0.05", fontsize=TXT, ha="left", va="center")
-    ax.scatter([kx + 1.2], [ky + 0.17], s=20, c=BLUE["300"], edgecolors=BLUE["400"], linewidths=0.4, clip_on=False, zorder=3)
-    ax.text(kx + 1.29, ky + 0.17, "Higher in young", fontsize=TXT, ha="left", va="center")
+    if young.any():                     # the key names blue only when a set with higher attribution in young profiles is drawn
+        ax.scatter([kx + 1.2], [ky + 0.17], s=20, c=BLUE["300"], edgecolors=BLUE["400"], linewidths=0.4, clip_on=False, zorder=3)
+        ax.text(kx + 1.29, ky + 0.17, "Higher in young", fontsize=TXT, ha="left", va="center")
     net = dict(t=t, pos=pos, group=group, G=G, info=info, n_rest=len(rest_nodes), n_sig=int(sig.sum()), n_groups=len(mods))
+    # lowest drawn element of the panel, in inches from its top: the last row of other sets (with the names of
+    # FDR < 0.05 sets under it) or the key, so that the axes, and with them the tight figure box, end there
+    low = [pos[n][1] + (0.22 if sig[n] else 0.08) for n in rest_nodes] + [ky + 0.25]
+    net["bottom"] = float(max(low))
     # the sets with the smallest P
     r = t.nsmallest(N_TOP, "p").sort_values("p")
     yy = np.arange(len(r))
@@ -409,7 +414,7 @@ def panel_e(ax, bx):
     bx.hlines(yy, 2.8, -np.log10(r.p.values), color=GRAY["100"], lw=0.6, zorder=1)
     bx.scatter(-np.log10(r.p.values), yy, s=26, c=list(np.where(rs, RUST["400"], RUST["200"])),
                edgecolors=list(np.where(rs, INK, RUST["400"])), linewidths=np.where(rs, 0.9, 0.4), zorder=3, clip_on=False)
-    bx.set_yticks(yy); bx.set_yticklabels(["\n".join(textwrap.wrap(pretty(p), 21)) for p in r.pathway], linespacing=0.95)
+    bx.set_yticks(yy); bx.set_yticklabels(["\n".join(textwrap.wrap(pretty(p), 24)) for p in r.pathway], linespacing=0.95)
     bx.set_xlabel("Enrichment, −log$_{10}$ $P$")
     net["companion"] = (r, yy)
     return net
@@ -418,14 +423,16 @@ def panel_e(ax, bx):
 def finish_e(ax, bx, net):
     r, yy = net["companion"]
     group = net["group"]
-    set_domain(bx, xlim=(2.8, 6.2), ylim=(len(r) - 0.45, -0.55))
-    bx.set_xticks([3, 4, 5, 6])
+    bx.set_xticks([3, 4, 5, 6])          # ticks first: setting them after the domain pulls the limit back to 6.2
+    set_domain(bx, xlim=(2.8, max(6.2, float((-np.log10(r.p.values)).max()) + 0.6)), ylim=(len(r) - 0.45, -0.55))
     bx.spines["left"].set_visible(False); bx.tick_params(axis="y", length=0)
     tr = bx.get_yaxis_transform()
     for y, n in zip(yy, r.index):
         bx.text(1.2, y, f"{group[n] + 1}" if n in group else "–", transform=tr, fontsize=TXT, ha="center", va="center", color=INK)
         q = r.fdr[n]
-        bx.text(2.08, y, f"{q:.3f}" if q < 0.1 else f"{q:.2f}", transform=tr, fontsize=TXT, ha="right", va="center",
+        # an FDR just below 0.05 printed to three decimals would read 0.050; give it a fourth decimal
+        qs = (f"{q:.4f}" if q < 0.05 and f"{q:.3f}" == "0.050" else f"{q:.3f}") if q < 0.1 else f"{q:.2f}"
+        bx.text(2.08, y, qs, transform=tr, fontsize=TXT, ha="right", va="center",
                 color=INK, fontweight="bold" if q < 0.05 else "normal")
     bx.text(1.2, -0.95, "Group", transform=tr, fontsize=TXT, ha="center", va="center")
     bx.text(2.08, -0.95, "FDR", transform=tr, fontsize=TXT, ha="right", va="center")
@@ -451,6 +458,9 @@ def build():
     lab, counts = panel_c(axd["c"])
     dtab, dmeta = panel_d(axd["d"])
     net = panel_e(axd["e"], axd["e2"])
+    pe = axd["e"].get_position()           # end the network axes at its lowest drawn element
+    axd["e"].set_position([pe.x0, pe.y1 - net["bottom"] / FH, pe.width, net["bottom"] / FH])
+    axd["e"].set_ylim(net["bottom"], 0)
     trim_axes(fig, exclude=[axd["a"], axd["e"], cax])
     set_domain(axd["d"], xlim=(10, K_MAX), ylim=(0, 400))
     finish_b(b_axes, brows, lim, hb, cax)

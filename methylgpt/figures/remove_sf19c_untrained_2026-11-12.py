@@ -54,9 +54,11 @@ def one(text):
 # axis calibration from the panel-c tick labels (x: tissue silhouette, y: sex balanced accuracy)
 cx = lambda s: (s["bbox"][0] + s["bbox"][2]) / 2
 cy = lambda s: (s["bbox"][1] + s["bbox"][3]) / 2
-x1, x2 = one("0.325"), one("0.450")
+# 29 Nov 2026: the re-derived render (P5 B7) runs the panel-c x axis 0.34 to 0.46, so the old calibration ticks
+# '0.325' and '0.450' no longer exist; '0.46' occurs twice (also a panel e tick), so calibrate on '0.34' and '0.42'
+x1, x2 = one("0.34"), one("0.42")
 y1, y2 = one("0.87"), one("0.95")
-fx = lambda v: cx(x1) + (v - 0.325) * (cx(x2) - cx(x1)) / 0.125
+fx = lambda v: cx(x1) + (v - 0.34) * (cx(x2) - cx(x1)) / 0.08
 fy = lambda v: cy(y1) + (v - 0.87) * (cy(y2) - cy(y1)) / 0.08
 
 # every filled marker inside panel c's data area, outside its legend box

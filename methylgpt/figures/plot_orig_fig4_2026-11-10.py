@@ -156,12 +156,24 @@ def build():
     res["a_density"] = panel_a_density(fig, dbb)
     age = T.age.values
     for enc, box, cbx, title, tx in (("ssl", (338, 34, 512, 180), (528, 50, 165), "Encoder output after pretraining", 425),
-                                     ("age_stage", (62, 262, 236, 408), (252, 278, 393), "After the age stage", 149)):
+                                     ("age_stage", (62, 262, 236, 408), (252, 278, 393), "After supervised training", 149)):
         ax, sc = pca_panel(fig, box, T[f"pc1_transformer_{enc}"].values, T[f"pc2_transformer_{enc}"].values,
                            (V.loc[(enc, 1), "explained_variance_ratio"], V.loc[(enc, 2), "explained_variance_ratio"]), age=age)
         age_bar(fig, sc, *cbx)
         rho = V.loc[(enc, 1), "spearman_age_all"]
-        ax.text(0.03, 0.97, f"PC1 and age, $\\rho$ = {rho:.2f}".replace("-", "−"), transform=ax.transAxes, fontsize=7, va="top")
+        # 30 Nov 2026: with the re-derived embeddings the point cloud fills the upper-left corner where this label sat
+        # and covers its value, so the label goes to the first corner whose text box holds no point (upper left first,
+        # as before; then upper right, lower right, lower left).
+        pts = ax.transData.transform(np.c_[T[f"pc1_transformer_{enc}"].values, T[f"pc2_transformer_{enc}"].values])
+        for fx, fy, ha, va in ((0.03, 0.97, "left", "top"), (0.97, 0.97, "right", "top"), (0.97, 0.03, "right", "bottom"),
+                               (0.03, 0.03, "left", "bottom")):
+            t = ax.text(fx, fy, f"PC1 and age, $\\rho$ = {rho:.2f}".replace("-", "−"), transform=ax.transAxes, fontsize=7,
+                        ha=ha, va=va)
+            if not t.get_window_extent(fig.canvas.get_renderer()).padded(3).count_contains(pts):
+                break
+            t.remove()
+        else:
+            raise SystemExit(f"Cannot place the PC1-age label of panel {enc} clear of the points")
         o4.text_pt(fig, tx, 4.54 if enc == "ssl" else 236.0, title, 9)
         fig.texts[-1].set_ha("center")
         res[f"rho_pc1_{enc}"] = float(rho)

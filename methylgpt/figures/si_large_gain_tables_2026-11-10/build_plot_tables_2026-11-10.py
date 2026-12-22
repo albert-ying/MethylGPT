@@ -137,6 +137,9 @@ G_JSON = locate('G', 'results_*.json')
 G_PER = locate('G', 'per_dataset_auc_heldout_*.csv')
 G_DATA = locate('G', 'datasets_G_*.csv')
 G_MASK = locate('G', 'masks_heldout_*.csv')
+# panel c shows the retained fraction that G's coded rule locked on the development datasets (0.05 for the earlier
+# model, 0.1 for the pretrained input layer), read from the locked-setting file rather than typed here
+G_LOCK_F = f"{json.loads(Path(locate('G', 'locked_setting_*.json')).read_text())['f']:g}"
 
 METHODS = {
     'mgpt2_combined': 'MethylGPT',
@@ -419,11 +422,11 @@ def sparse_labels():
                  note=literal('Nearest-neighbour imputation is the best comparator.'),
                  **({'passes_rule': ref(source, 'pass')} if model == 'raw_knn' else {}))
     for row in read(G_PER):
-        if row['f'] != '0.05' or row['n_train'] != '50' or row['representation'] not in ('imputed', 'raw_knn'):
+        if row['f'] != G_LOCK_F or row['n_train'] != '50' or row['representation'] not in ('imputed', 'raw_knn'):
             continue
-        source = select(G_PER, f='0.05', n_train='50', accession=row['accession'], representation=row['representation'])
+        source = select(G_PER, f=G_LOCK_F, n_train='50', accession=row['accession'], representation=row['representation'])
         data = select(G_DATA, set='heldout', accession=row['accession'])
-        mask = select(G_MASK, set='heldout', accession=row['accession'], f='0.05')
+        mask = select(G_MASK, set='heldout', accession=row['accession'], f=G_LOCK_F)
         mark(name, source, 'auc_mean', methods[row['representation']], 'Per-dataset mean AUC', 'AUC',
              aggregation_label=literal('Individual held-out dataset'), dataset_label=ref(source, 'accession'),
              disease_label=ref(source, 'disease'), array_label=ref(source, 'array'),

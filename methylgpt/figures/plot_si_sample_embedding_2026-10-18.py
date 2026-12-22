@@ -81,7 +81,9 @@ def sfa():
     old = json.loads((A / "eval/representation_benchmark_2026-10-01.json").read_text())
     ub = np.load(A / "eval/si_sample_representations_umap_setB_2026-10-18.npz", allow_pickle=False)
     ua = np.load(HERE / "figure3_umap_coords_2026-10-02.npz")
-    za = np.load(A / "eval/representations_setA_2026-10-01.npz")
+    # only the row order is read; the full file (559 MB) stays on the server, and package 8 exported its rows key
+    zp = A / "eval/representations_setA_2026-10-01.npz"
+    za = np.load(zp if zp.exists() else A / "eval/representations_setA_2026-10-01.rows.npz")
     assert (za["rows"] == ua["rows"]).all()
     prof = pd.read_parquet(A / "corpus_2026-09-30/profiles.parquet", columns=["sex", "tissue", "group"])
     sexA = prof.sex.to_numpy()[ua["rows"]]
@@ -172,7 +174,7 @@ def sfa():
     # d: 10-NN balanced accuracy, stratified vs leave-one-dataset-out (set A, natural geometry)
     reps = [("raw", "Raw beta values", BLUE["400"]), ("raw_pca50", "Raw, 50 PCs", BLUE["200"]), ("factor_scores", "Latent scores", RUST["400"]),
             ("mgpt2_selfsupervised", "Self-supervised embedding", RUST["300"]), ("mgpt2_multitask", "Embedding", RUST["200"]),
-            ("untrained_transformer", "Untrained transformer", PLUM["300"]), ("random_projection", "Random projection", GRAY["300"])]
+            ("random_projection", "Random projection", GRAY["300"])]   # the untrained transformer is not shown (12 Nov 2026)
     schemes = [("stratified5", "Stratified 5-fold", "o", True), ("lodo", "Leave one dataset out", "s", False)]
     for ax, target, xlabel in ((ax_dt, "tissue", "Tissue 10-NN balanced accuracy"), (ax_ds, "sex", "Sex 10-NN balanced accuracy")):
         for i, (k, lab_, c) in enumerate(reps):
@@ -189,7 +191,7 @@ def sfa():
     cl = R["set_a_clustering"]
     keys_ = sorted((k for k in cl["raw"] if k.startswith("leiden_")), key=lambda k: float(k.split("_")[1]))
     res_ = [float(k.split("_")[1]) for k in keys_]
-    for k, lab_, c in [reps[0], reps[2], reps[4], reps[5], reps[6]]:
+    for k, lab_, c in [reps[0], reps[2], reps[4], reps[5]]:   # raw, latent scores, embedding, random projection
         for tgt, ls in (("tissue", "-"), ("dataset", (0, (2, 1.5)))):
             ax_e.plot(res_, [cl[k][kk][f"ari_{tgt}"]["value"] for kk in keys_], ls=ls, color=c, lw=1.0, marker="o", ms=2.2, clip_on=False)
         km = cl[k]["kmeans_6"]
@@ -228,6 +230,8 @@ def sfa():
     def after():
         for ax in (ax_dt, ax_ds):
             pad_categorical_axis(ax, "y", pad=0.6)
+        # the sex sub-panel shares the representation rows of the tissue sub-panel, so it takes the same y range
+        ax_ds.set_yticks(ax_dt.get_yticks()); ax_ds.set_ylim(ax_dt.get_ylim())
         set_domain(ax_f, xlim=(-0.05, 1.05), ylim=(-0.05, 1.05))
         set_domain(ax_dt, xlim=(0.78, 1.0))
         ax_dt.set_xticks([0.8, 0.9, 1.0]); ax_dt.spines["bottom"].set_bounds(0.8, 1.0)

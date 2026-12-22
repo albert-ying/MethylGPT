@@ -9,7 +9,7 @@ MethylGPT is a foundation model that learns the co-methylation structure of the 
 
 ## Code and weights
 
-[`methylgpt/`](methylgpt/) holds the `methylgpt` package (version 1.1.2) with its tutorial and test, the analysis code of the paper, and the vocabulary and split tables; its README explains how to install and run the package. The weights (bundle `methylgpt-1.1`) are attached to the release [v1.1.2](https://github.com/albert-ying/MethylGPT/releases/tag/v1.1.2).
+[`methylgpt/`](methylgpt/) holds the `methylgpt` package (version 1.1.2) with its tutorial and test, the analysis code of the paper, and the vocabulary and split tables; its README explains how to install and run the package. The weights of the current release (bundle `methylgpt-1.2`) are attached to the release [methylgpt-1.2](https://github.com/albert-ying/MethylGPT/releases/tag/methylgpt-1.2); bundle `methylgpt-1.1`, used for the Generation Scotland disease analyses in the paper, is attached to the release [v1.1.2](https://github.com/albert-ying/MethylGPT/releases/tag/v1.1.2).
 
 ## Data
 

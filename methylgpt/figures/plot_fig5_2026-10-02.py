@@ -47,7 +47,7 @@ def main():
     ax = axd["a"]
     yy = np.arange(len(items))
     hero = {"GrimAge2", "DunedinPACE", "PhenoAge"}
-    ax.hlines(yy, 0.8, [v["pearson_r"] for _, v in items], color=GRAY["200"], lw=0.8)
+    ax.hlines(yy, 0.75, [v["pearson_r"] for _, v in items], color=GRAY["200"], lw=0.8)
     ax.scatter([v["pearson_r"] for _, v in items], yy, s=16, color=[RUST["500"] if k in hero else RUST["200"] for k, _ in items],
                edgecolors="none", zorder=3, clip_on=False)
     ax.set_yticks(yy); ax.set_yticklabels([NAMES.get(k, k) for k, _ in items])
@@ -140,7 +140,7 @@ def main():
     ax._datamax = ymax
 
     trim_axes(fig, exclude=[axd["b"]])
-    set_domain(axd["a"], xlim=(0.8, 1.0))
+    set_domain(axd["a"], xlim=(0.75, 1.0))
     set_domain(axd["c"], ylim=(0, 128))
     axd["c"].set_yticks([0, 20, 40, 60, 80, 100]); axd["c"].set_xticks([20, 50, 80])
     allow_dead_margin(axd["c"], "y", reason="room above the data for the legend")
