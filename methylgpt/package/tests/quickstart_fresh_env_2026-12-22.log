@@ -1,0 +1,25 @@
+Fresh-environment tutorial test, 2026-12-22T23:24:00Z, package methylgpt version = "1.1.2", bundle methylgpt-1.2
+command: tests/run_quickstart.sh <bundle> <new venv>
+platform: linux-x86_64
+Python 3.13.5
+[NbConvertApp] Converting notebook quickstart.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 18795 bytes to quickstart.executed.ipynb
+quickstart executed: methylgpt/package/examples/quickstart.executed.ipynb
+methylgpt 1.1.2 on cpu; tolerance 0.01 years
+                   package_age  analysis_code_age  difference
+GSM1345997_Day0_1      22.7561            22.7618     -0.0057
+GSM1345998_Day0_2      23.2735            23.2700      0.0035
+GSM1345999_Day0_3      23.3582            23.3611     -0.0029
+GSM1346021_p3_1         8.9295             8.9323     -0.0028
+GSM1346022_p3_2         8.7918             8.7942     -0.0025
+GSM1346023_p3_3         8.1692             8.1704     -0.0013
+largest absolute difference: 0.0057 years -> PASS
+exit_status=0
+jupyter_core              5.9.1
+methylgpt                 1.1.2      package
+nbconvert                 7.18.0
+numpy                     2.5.5
+pandas                    3.1.2
+torch                     2.16.0+cpu
+finished 2026-12-22T23:26:38Z
